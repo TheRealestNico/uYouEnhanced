@@ -82,8 +82,7 @@ jobs:
           path: main
           ref: ${{ github.event.inputs.commit_id || github.ref }}
           submodules: recursive
-
-
+          
       - name: Install Dependencies
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -91,7 +90,7 @@ jobs:
         run: |
           set -e
 
-          for pkg in ldid dpkg make wget unzip jq meson ninja gnu-sed autoconf automake libtool pkgconf pngquant; do
+          for pkg in ldid dpkg make wget unzip jq ninja gnu-sed autoconf automake libtool pkgconf pngquant; do
             echo "::group::Installing $pkg"
             if brew list --versions "$pkg" >/dev/null 2>&1; then
               echo "$pkg is already installed"
@@ -101,12 +100,12 @@ jobs:
             echo "::endgroup::"
           done
 
-      - name: Install pipx
+      - name: Install Python Build Tools
         run: |
           python3 --version
-          python3 -m venv "$RUNNER_TEMP/pipx-venv"
-          "$RUNNER_TEMP/pipx-venv/bin/python" -m pip install pipx
-          echo "$RUNNER_TEMP/pipx-venv/bin" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/build-venv"
+          "$RUNNER_TEMP/build-venv/bin/python" -m pip install pipx meson
+          echo "$RUNNER_TEMP/build-venv/bin" >> "$GITHUB_PATH"
 
       - name: Set PATH
         run: |
@@ -117,10 +116,12 @@ jobs:
           uname -m
           python3 --version
           pipx --version
+          meson --version
+          ninja --version
           make --version
           gsed --version
           xcodebuild -version
-          
+
       - name: Setup Theos
         uses: actions/checkout@v7
         with:
