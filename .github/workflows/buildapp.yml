@@ -69,9 +69,11 @@ concurrency:
 jobs:
   build:
     name: Build uYouEnhanced
-    runs-on: macos-15
+    runs-on: macos-26-intel
     permissions:
       contents: write
+    env:
+      THEOS: ${{ github.workspace }}/theos
 
     steps:
       - name: Checkout Main
@@ -81,13 +83,44 @@ jobs:
           ref: ${{ github.event.inputs.commit_id || github.ref }}
           submodules: recursive
 
+
       - name: Install Dependencies
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: |
-          brew install ldid dpkg make wget unzip jq pipx meson ninja gnu-sed autoconf automake libtool pkgconf pngquant
+          set -e
+
+          for pkg in ldid dpkg make wget unzip jq meson ninja gnu-sed autoconf automake libtool pkgconf pngquant; do
+            echo "::group::Installing $pkg"
+            if brew list --versions "$pkg" >/dev/null 2>&1; then
+              echo "$pkg is already installed"
+            else
+              brew install "$pkg"
+            fi
+            echo "::endgroup::"
+          done
+
+      - name: Install pipx
+        run: |
+          python3 --version
+          python3 -m venv "$RUNNER_TEMP/pipx-venv"
+          "$RUNNER_TEMP/pipx-venv/bin/python" -m pip install pipx
+          echo "$RUNNER_TEMP/pipx-venv/bin" >> "$GITHUB_PATH"
 
       - name: Set PATH
-        run: echo "$(brew --prefix make)/libexec/gnubin" >> $GITHUB_PATH
+        run: |
+          echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
 
+      - name: Verify Build Dependencies
+        run: |
+          uname -m
+          python3 --version
+          pipx --version
+          make --version
+          gsed --version
+          xcodebuild -version
+          
       - name: Setup Theos
         uses: actions/checkout@v7
         with:
@@ -145,6 +178,7 @@ jobs:
       - name: Install cyan and tbd
         run: |
           pipx install https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           wget --quiet "https://github.com/inoahdev/tbd/releases/download/2.2/tbd-mac" -O /usr/local/bin/tbd
           chmod +x /usr/local/bin/tbd
 
