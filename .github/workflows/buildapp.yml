@@ -239,12 +239,32 @@ jobs:
       - name: Fix compiling & Build Package
         id: build_package
         run: |
+          set -e
           cd main
-          sed -i '' "s/^BUNDLE_ID .*/BUNDLE_ID = ${{ inputs.bundle_id }}/" Makefile || echo "BUNDLE_ID = ${{ inputs.bundle_id }}" >> Makefile
-          sed -i '' "s/^DISPLAY_NAME .*/DISPLAY_NAME = ${{ inputs.app_name }}/" Makefile || echo "DISPLAY_NAME = ${{ inputs.app_name }}" >> Makefile
-          sed -i '' "s/^export TARGET .*/export TARGET = iphone:clang:${{ inputs.sdk_version }}:15.0/" Makefile || echo "export TARGET = iphone:clang:${{ inputs.sdk_version }}:15.0" >> Makefile
-          make package THEOS_PACKAGE_SCHEME=rootless IPA=Payload/YouTube.app FINALPACKAGE=1 YTUHD_ENABLED=${{ inputs.ytuhd && '1' || '0' }} SPONSORBLOCK_ENABLED=${{ inputs.sponsorblock && '1' || '0' }}
-          echo "package=$(ls -t packages | head -n1)" >> $GITHUB_OUTPUT
+
+          echo "Available SDKs:"
+          ls -la "$THEOS/sdks"
+
+          SDK="$THEOS/sdks/iPhoneOS${{ inputs.sdk_version }}.sdk"
+
+          if [ ! -d "$SDK" ]; then
+            echo "::error::Requested SDK does not exist: $SDK"
+            exit 1
+          fi
+
+          make package \
+            TARGET="iphone:clang:${{ inputs.sdk_version }}:15.0" \
+            SDKVERSION="${{ inputs.sdk_version }}" \
+            SYSROOT="$SDK" \
+            BUNDLE_ID="${{ inputs.bundle_id }}" \
+            DISPLAY_NAME="${{ inputs.app_name }}" \
+            THEOS_PACKAGE_SCHEME=rootless \
+            IPA=Payload/YouTube.app \
+            FINALPACKAGE=1 \
+            YTUHD_ENABLED=${{ inputs.ytuhd && '1' || '0' }} \
+            SPONSORBLOCK_ENABLED=${{ inputs.sponsorblock && '1' || '0' }}
+
+          echo "package=$(ls -t packages | head -n1)" >> "$GITHUB_OUTPUT"
 
         env:
           THEOS: ${{ github.workspace }}/theos
