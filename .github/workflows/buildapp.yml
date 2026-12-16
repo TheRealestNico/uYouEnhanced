@@ -148,6 +148,31 @@ jobs:
         env:
           THEOS: ${{ github.workspace }}/theos
 
+      - name: Patch SDK for older Xcode linker
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          sdk = Path(os.environ["THEOS"]) / "sdks" / "iPhoneOS${{ inputs.sdk_version }}.sdk"
+          patched = 0
+
+          for path in sdk.rglob("*.tbd"):
+              if path.is_symlink():
+                  continue
+
+              original = path.read_text()
+              updated = re.sub(r",\s*arm64e\.x1-ios\b", "", original)
+              updated = re.sub(r"\barm64e\.x1-ios\s*,\s*", "", updated)
+
+              if updated != original:
+                  path.write_text(updated)
+                  patched += 1
+
+          print(f"Patched {patched} SDK library stubs")
+          PY
+
       - name: Setup Theos Jailed
         uses: actions/checkout@v7
         with:
