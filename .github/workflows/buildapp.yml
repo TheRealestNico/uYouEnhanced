@@ -177,11 +177,24 @@ jobs:
           echo "Broken pipe fixes applied"
 
       - name: Install cyan and tbd
+        env:
+          PIPX_HOME: ${{ runner.temp }}/pipx-home
+          PIPX_BIN_DIR: ${{ runner.temp }}/pipx-bin
+          PIPX_DEFAULT_PYTHON: ${{ runner.temp }}/build-venv/bin/python
         run: |
-          pipx install https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          wget --quiet "https://github.com/inoahdev/tbd/releases/download/2.2/tbd-mac" -O /usr/local/bin/tbd
-          chmod +x /usr/local/bin/tbd
+          set -e
+          mkdir -p "$PIPX_HOME" "$PIPX_BIN_DIR"
+          chmod 700 "$PIPX_HOME" "$PIPX_BIN_DIR"
+
+          "$RUNNER_TEMP/build-venv/bin/pipx" install https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
+          echo "$PIPX_BIN_DIR" >> "$GITHUB_PATH"
+
+          mkdir -p "$RUNNER_TEMP/build-bin"
+          wget --quiet "https://github.com/inoahdev/tbd/releases/download/2.2/tbd-mac" -O "$RUNNER_TEMP/build-bin/tbd"
+          chmod +x "$RUNNER_TEMP/build-bin/tbd"
+          echo "$RUNNER_TEMP/build-bin" >> "$GITHUB_PATH"
+
+          "$PIPX_BIN_DIR/cyan" --help
 
       - name: Hash YT ipa url
         run: |
@@ -333,7 +346,7 @@ jobs:
             done
             echo "Registered alternate icon: $NAME"
           done
-          $PB -c "Print :CFBundleIcons:CFBundleAlternateIcons" "$PLIST" | head -20
+          $PB -c "Print :CFBundleIcons:CFBundleAlternateIcons" "$PLIST" | sed -n '1,20p'
           zip -q "../$IPA" "$PLIST" Payload/YouTube.app/*.png
           cd .. && rm -rf iconwork
           echo "Alternate icons registered into $(basename "$IPA")"
