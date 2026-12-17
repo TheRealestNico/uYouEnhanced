@@ -277,11 +277,12 @@ jobs:
             exit 1
           fi
 
+          export ADDITIONAL_CFLAGS="${ADDITIONAL_CFLAGS:-} -Wno-error=deprecated-declarations"
+
           make package \
             TARGET="iphone:clang:${{ inputs.sdk_version }}:15.0" \
             SDKVERSION="${{ inputs.sdk_version }}" \
             SYSROOT="$SDK" \
-            ADDITIONAL_CFLAGS="-Wno-error=deprecated-declarations" \
             BUNDLE_ID="${{ inputs.bundle_id }}" \
             DISPLAY_NAME="${{ inputs.app_name }}" \
             THEOS_PACKAGE_SCHEME=rootless \
