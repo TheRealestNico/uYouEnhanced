@@ -277,7 +277,9 @@ jobs:
             exit 1
           fi
 
-          printf '\nYTweaks_CFLAGS += -Wno-error=deprecated-declarations\n' >> Tweaks/YTweaks/Makefile
+          gsed -i 's/-fobjc-arc$/-fobjc-arc -Wno-error=deprecated-declarations/' Tweaks/YTweaks/Makefile
+
+          grep -n -- '-Wno-error=deprecated-declarations' Tweaks/YTweaks/Makefile
 
           echo "Updated YTweaks Makefile:"
           cat Tweaks/YTweaks/Makefile
