@@ -277,7 +277,10 @@ jobs:
             exit 1
           fi
 
-          export ADDITIONAL_CFLAGS="${ADDITIONAL_CFLAGS:-} -Wno-error=deprecated-declarations"
+          printf '\nYTweaks_CFLAGS += -Wno-error=deprecated-declarations\n' >> Tweaks/YTweaks/Makefile
+
+          echo "Updated YTweaks Makefile:"
+          cat Tweaks/YTweaks/Makefile
 
           make package \
             TARGET="iphone:clang:${{ inputs.sdk_version }}:15.0" \
@@ -296,7 +299,7 @@ jobs:
         env:
           THEOS: ${{ github.workspace }}/theos
           UYOU_VERSION: ${{ inputs.uyou_version }}
-
+          
       - name: Clone Open in YouTube (Safari Extension)
         run: |
           git clone --quiet -n --depth=1 --filter=tree:0 https://github.com/BillyCurtis/OpenYouTubeSafariExtension.git OpenYouTubeSafariExtension
