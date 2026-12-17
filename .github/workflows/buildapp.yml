@@ -148,7 +148,7 @@ jobs:
         env:
           THEOS: ${{ github.workspace }}/theos
 
-      - name: Patch SDK for older Xcode linker
+      - name: Patch SDK for older Xcode toolchain
         run: |
           python3 - <<'PY'
           import os
@@ -171,6 +171,22 @@ jobs:
                   patched += 1
 
           print(f"Patched {patched} SDK library stubs")
+
+          header = sdk / "usr/include/os/trace_base.h"
+
+          if header.exists():
+              original = header.read_text()
+              updated = original.replace(
+                  "__attribute__((stack_protector_ignore))", ""
+              )
+
+              if updated != original:
+                  header.write_text(updated)
+                  print("Patched unsupported stack_protector_ignore attribute")
+              else:
+                  print("Attribute not present or already patched")
+          else:
+              print("trace_base.h not found")
           PY
 
       - name: Setup Theos Jailed
